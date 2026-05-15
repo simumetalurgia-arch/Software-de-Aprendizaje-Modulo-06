@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SimuMetalurgia © | Software de Aprendizaje : Módulo 06. Conversión de Unidades</title>
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']],
+                packages: {'[+]': ['cancel']}
+            },
+            loader: {load: ['[tex]/cancel']}
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    
+    <style>
+        :root {
+            --uis-green: #3b8226;
+            --dark-bg: #1e1e1e;
+            --panel-bg: #f4f6f8;
+            --board-bg: #1c3b2b;
+            --chalk-white: #f8f9fa;
+            --chalk-yellow: #f1c40f;
+            --chalk-red: #e74c3c;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: var(--dark-bg);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+        /* Contenedor Principal */
+        .container {
+            display: flex;
+            flex: 1;
+            padding: 20px;
+            gap: 20px;
+            box-sizing: border-box;
+            overflow: hidden;
+        }
+        /* Panel Izquierdo (Controles) */
+        .control-panel {
+            width: 350px;
+            background-color: var(--panel-bg);
+            border-radius: 10px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            color: #333;
+            overflow-y: auto;
+        }
+        .header {
+            border-bottom: 3px solid var(--uis-green);
+            padding-bottom: 10px;
+            margin-bottom: 10px;
+        }
+        .header h2 {
+            margin: 0;
+            color: var(--dark-bg);
+            font-size: 1.5rem;
+        }
+        .header p {
+            margin: 5px 0 0 0;
+            font-size: 0.9rem;
+            color: #666;
+        }
+        label {
+            font-weight: bold;
+            font-size: 0.95rem;
+            color: #444;
+        }
+        select, input {
+            width: 100%;
+            padding: 10px;
+            margin-top: 5px;
+            border: 1px solid #ccc;
+            border-radius: 5px;
+            font-size: 1rem;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: var(--uis-green);
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 5px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s;
+            margin-top: 10px;
+        }
+        button:hover {
+            background-color: #2c611c;
+        }
+
+        /* Panel Derecho (Pizarra) */
+        .board-container {
+            flex: 1;
+            background-color: var(--board-bg);
+            border: 12px solid #5c4033;
+            border-radius: 8px;
+            padding: 30px;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.5), 0 4px 15px rgba(0,0,0,0.3);
+            color: var(--chalk-white);
+            font-family: 'Comic Sans MS', 'Chalkboard SE', sans-serif;
+            font-size: 1.3rem;
+            overflow-y: auto;
+        }
+        .board-title {
+            text-align: center;
+            font-size: 2rem;
+            color: var(--chalk-yellow);
+            border-bottom: 2px dashed rgba(255,255,255,0.3);
+            padding-bottom: 10px;
+            margin-top: 0;
+        }
+        .step {
+            opacity: 0;
+            transform: translateY(20px);
+            margin: 15px 0;
+            transition: opacity 0.5s ease-out, transform 0.5s ease-out;
+        }
+        .step.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        .math-container {
+            font-size: 1.8rem;
+            text-align: center;
+            margin: 20px 0;
+        }
+        .result-highlight {
+            color: #58d68d;
+            font-size: 2rem;
+            font-weight: bold;
+            border: 2px solid #58d68d;
+            padding: 5px 15px;
+            border-radius: 10px;
+            display: inline-block;
+        }
+
+        /* --- PIE DE PÁGINA RIGOR UIS CENTRADO --- */
+        footer {
+            background-color: #000000;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            border-top: 1px solid #333;
+            color: #aaaaaa;
+            font-size: 0.95rem;
+            flex-shrink: 0;
+            line-height: 1.4;
+        }
+        footer span {
+            color: var(--uis-green);
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="control-panel">
+        <div class="header">
+            <h2>⚙️ Módulo 06: Convertidor de Unidades </h2>
+            <p>SimuMetalurgia © | UIS</p>
+        </div>
+
+        <div>
+            <label>1. Magnitud Física:</label>
+            <select id="magnitude" onchange="populateUnits()"></select>
+        </div>
+
+        <div style="display: flex; gap: 10px;">
+            <div style="flex: 1;">
+                <label>2. Cantidad:</label>
+                <input type="number" id="inputValue" value="" step="any">
+            </div>
+            <div style="flex: 1;">
+                <label>Unidad Origen:</label>
+                <select id="unitFrom"></select>
+            </div>
+        </div>
+
+        <div>
+            <label>3. Convertir a (Incógnita):</label>
+            <select id="unitTo"></select>
+        </div>
+
+        <button onclick="runSimulation()">Explicar Conversión</button>
+    </div>
+
+    <div class="board-container" id="board">
+        <h1 class="board-title">Tablero del Profesor</h1>
+        <div id="board-content">
+            <p style="text-align: center; color: #ccc; margin-top: 50px;">
+                Ingresa los datos y presiona el botón para iniciar la clase.
+            </p>
+        </div>
+    </div>
+</div>
+
+<footer>
+    <div>
+        SimuMetalurgia © 2026 <br><br> 
+        Desarrollo: <span>Andrés Felipe Caro Miranda & José Gabriel Franco Correa</span> &nbsp;|&nbsp; 
+        Asesoría: <span>Prof. Ana Emilse Coy Echeverria & Prof. Carlos Andrés Galán Pinilla.</span><br><br> 
+        Universidad Industrial de Santander | UIS.
+    </div>
+</footer>
+
+<script>
+    const database = {
+        "Distancia": { base: "m", units: { "km": 1000, "m": 1, "cm": 0.01, "mm": 0.001, "µm": 1e-6, "nm": 1e-9, "Å": 1e-10, "in (Pulgada)": 0.0254, "ft (Pie)": 0.3048, "mils": 0.0000254 } },
+        "Área": { base: "m²", units: { "km²": 1e6, "m²": 1, "cm²": 1e-4, "mm²": 1e-6, "in²": 0.00064516, "ft²": 0.092903 } },
+        "Volumen": { base: "m³", units: { "m³": 1, "L (Litros)": 0.001, "cm³ (mL)": 1e-6, "mm³": 1e-9, "in³": 0.000016387, "ft³": 0.0283168, "gal (US)": 0.0037854, "bbl (Barril)": 0.158987 } },
+        "Masa": { base: "kg", units: { "Ton (Métrica)": 1000, "kg": 1, "g": 0.001, "mg": 1e-6, "lb": 0.453592, "oz": 0.0283495 } },
+        "Tiempo": { base: "s", units: { "yr (Años)": 31536000, "d (Días)": 86400, "h (Horas)": 3600, "min (Minutos)": 60, "s (Segundos)": 1 } },
+        "Presión/Esfuerzo": { base: "Pa", units: { "GPa": 1e9, "MPa": 1e6, "Pa": 1, "psi": 6894.757, "ksi": 6894757, "bar": 100000, "atm": 101325, "kgf/mm²": 9806650 } },
+        "Energía": { base: "J", units: { "J": 1, "cal": 4.184, "BTU": 1055.06, "eV": 1.60218e-19, "erg": 1e-7 } },
+        "Ángulos": { base: "grados", units: { "Grados (°)": 1, "Radianes (rad)": 57.2957795 } },
+        "Temperatura": { base: "K", units: { "Celsius (°C)": 1, "Fahrenheit (°F)": 1, "Kelvin (K)": 1, "Rankine (°R)": 1 } }
+    };
+
+    function init() {
+        const magSelect = document.getElementById('magnitude');
+        for (let mag in database) {
+            let opt = new Option(mag, mag);
+            magSelect.add(opt);
+        }
+        populateUnits();
+    }
+
+    function populateUnits() {
+        const mag = document.getElementById('magnitude').value;
+        const from = document.getElementById('unitFrom');
+        const to = document.getElementById('unitTo');
+        from.innerHTML = ''; to.innerHTML = '';
+        for (let unit in database[mag].units) {
+            from.add(new Option(unit, unit));
+            to.add(new Option(unit, unit));
+        }
+        to.selectedIndex = 1;
+    }
+
+    function formatNumberLaTex(num) {
+        if (num === 0) return "0";
+        if (Math.abs(num) >= 100000 || Math.abs(num) < 0.0001) {
+            let parts = num.toExponential(4).split('e');
+            return `${parseFloat(parts[0])} \\times 10^{${parseInt(parts[1])}}`;
+        }
+        return parseFloat(num.toFixed(4)).toString();
+    }
+
+    function formatNumberHTML(num) {
+        if (num === 0) return "0";
+        if (Math.abs(num) >= 100000 || Math.abs(num) < 0.0001) {
+            let parts = num.toExponential(4).split('e');
+            return `${parseFloat(parts[0])} &times; 10<sup>${parseInt(parts[1])}</sup>`;
+        }
+        return parseFloat(num.toFixed(4)).toString();
+    }
+
+    function runSimulation() {
+        const val = parseFloat(document.getElementById('inputValue').value);
+        const mag = document.getElementById('magnitude').value;
+        const uFrom = document.getElementById('unitFrom').value;
+        const uTo = document.getElementById('unitTo').value;
+        const board = document.getElementById('board-content');
+
+        if (isNaN(val) || uFrom === uTo) return;
+
+        board.innerHTML = '';
+        const steps = [];
+        steps.push(`<span class="step-label">Paso 1 (Datos):</span> Tenemos la magnitud de <strong>${formatNumberHTML(val)} ${uFrom}</strong> y queremos expresarla en <strong>${uTo}</strong>.`);
+
+        let result = 0;
+        let latexEq = "";
+
+        if (mag === "Temperatura") {
+            let formulaStr = "";
+            if (uFrom === "Celsius (°C)" && uTo === "Kelvin (K)") { result = val + 273.15; formulaStr = "K = ^{\\circ}C + 273.15"; latexEq = `$$ ${formatNumberLaTex(val)} + 273.15 $$`; }
+            else if (uFrom === "Celsius (°C)" && uTo === "Fahrenheit (°F)") { result = val * 9/5 + 32; formulaStr = "^{\\circ}F = (^{\\circ}C \\times \\frac{9}{5}) + 32"; latexEq = `$$ \\left( ${formatNumberLaTex(val)} \\times \\frac{9}{5} \\right) + 32 $$`; }
+            else if (uFrom === "Fahrenheit (°F)" && uTo === "Celsius (°C)") { result = (val - 32) * 5/9; formulaStr = "^{\\circ}C = (^{\\circ}F - 32) \\times \\frac{5}{9}"; latexEq = `$$ (${formatNumberLaTex(val)} - 32) \\times \\frac{5}{9} $$`; }
+            else if (uFrom === "Kelvin (K)" && uTo === "Celsius (°C)") { result = val - 273.15; formulaStr = "^{\\circ}C = K - 273.15"; latexEq = `$$ ${formatNumberLaTex(val)} - 273.15 $$`; }
+            else if (uFrom === "Kelvin (K)" && uTo === "Fahrenheit (°F)") { result = (val - 273.15) * 9/5 + 32; formulaStr = "^{\\circ}F = (K - 273.15) \\times \\frac{9}{5} + 32"; latexEq = `$$ (${formatNumberLaTex(val)} - 273.15) \\times \\frac{9}{5} + 32 $$`; }
+            else if (uFrom === "Fahrenheit (°F)" && uTo === "Kelvin (K)") { result = (val - 32) * 5/9 + 273.15; formulaStr = "K = (^{\\circ}F - 32) \\times \\frac{5}{9} + 273.15"; latexEq = `$$ (${formatNumberLaTex(val)} - 32) \\times \\frac{5}{9} + 273.15 $$`; }
+            else if (uFrom === "Rankine (°R)" && uTo === "Kelvin (K)") { result = val * 5/9; formulaStr = "K = ^{\\circ}R \\times \\frac{5}{9}"; latexEq = `$$ ${formatNumberLaTex(val)} \\times \\frac{5}{9} $$`; }
+            else if (uFrom === "Kelvin (K)" && uTo === "Rankine (°R)") { result = val * 9/5; formulaStr = "^{\\circ}R = K \\times \\frac{9}{5}"; latexEq = `$$ ${formatNumberLaTex(val)} \\times \\frac{9}{5} $$`; }
+            else if (uFrom === "Celsius (°C)" && uTo === "Rankine (°R)") { result = (val + 273.15) * 9/5; formulaStr = "^{\\circ}R = (^{\\circ}C + 273.15) \\times \\frac{9}{5}"; latexEq = `$$ (${formatNumberLaTex(val)} + 273.15) \\times \\frac{9}{5} $$`; }
+            else if (uFrom === "Rankine (°R)" && uTo === "Celsius (°C)") { result = (val * 5/9) - 273.15; formulaStr = "^{\\circ}C = (^{\\circ}R \\times \\frac{5}{9}) - 273.15"; latexEq = `$$ (${formatNumberLaTex(val)} \\times \\frac{5}{9}) - 273.15 $$`; }
+            else if (uFrom === "Fahrenheit (°F)" && uTo === "Rankine (°R)") { result = val + 459.67; formulaStr = "^{\\circ}R = ^{\\circ}F + 459.67"; latexEq = `$$ ${formatNumberLaTex(val)} + 459.67 $$`; }
+            else if (uFrom === "Rankine (°R)" && uTo === "Fahrenheit (°F)") { result = val - 459.67; formulaStr = "^{\\circ}F = ^{\\circ}R - 459.67"; latexEq = `$$ ${formatNumberLaTex(val)} - 459.67 $$`; }
+
+            steps.push(`<span class="step-label">Paso 2 (Fórmula Térmica):</span> Para temperatura usamos ecuación matemática en lugar de factor lineal:<br> <center>$$ ${formulaStr} $$</center>`);
+            steps.push(`<span class="step-label">Paso 3 (Sustitución):</span> Reemplazamos los datos en la ecuación.<div class="math-container">${latexEq}</div>`);
+            
+        } else {
+            const factorFrom = database[mag].units[uFrom];
+            const factorTo = database[mag].units[uTo];
+            const relacionDirecta = factorFrom / factorTo;
+            result = val * relacionDirecta;
+
+            let factorVisual = formatNumberLaTex(relacionDirecta);
+            
+            if (mag === "Ángulos") {
+                if (uFrom === "Grados (°)") {
+                    steps.push(`<span class="step-label">Paso 2 (Equivalencia):</span> Sabemos por trigonometría que $$ 180^{\\circ} = \\pi \\text{ rad} $$`);
+                    latexEq = `$$ ${formatNumberLaTex(val)} \\cancel{^{\\circ}} \\times \\left( \\frac{\\pi \\text{ rad}}{180 \\cancel{^{\\circ}}} \\right) $$`;
+                } else {
+                    steps.push(`<span class="step-label">Paso 2 (Equivalencia):</span> Sabemos por trigonometría que $$ \\pi \\text{ rad} = 180^{\\circ} $$`);
+                    latexEq = `$$ ${formatNumberLaTex(val)} \\cancel{\\text{ rad}} \\times \\left( \\frac{180^{\\circ}}{\\pi \\cancel{\\text{ rad}}} \\right) $$`;
+                }
+            } else {
+                steps.push(`<span class="step-label">Paso 2 (Equivalencia Fundamental):</span> Buscamos en las tablas y determinamos que:<br> <center>$$ 1 \\text{ ${uFrom}} = ${factorVisual} \\text{ ${uTo}} $$</center>`);
+                latexEq = `$$ ${formatNumberLaTex(val)} \\cancel{\\text{ ${uFrom}}} \\times \\left( \\frac{${factorVisual} \\text{ ${uTo}}}{1 \\cancel{\\text{ ${uFrom}}}} \\right) $$`;
+            }
+
+            steps.push(`<span class="step-label">Paso 3 (Factor Unitario):</span> Multiplicamos cancelando la unidad original.<div class="math-container">${latexEq}</div>`);
+        }
+
+        // Paso Final General
+        let resultVisual = formatNumberHTML(result);
+        steps.push(`<span class="step-label">Paso 4 (Resultado Final):</span> <br><br> <center><span class="result-highlight">${resultVisual} ${uTo}</span></center>`);
+
+        renderSteps(board, steps);
+    }
+
+    let mathJaxQueue = Promise.resolve();
+
+    function renderSteps(board, steps) {
+        steps.forEach((htmlContent, index) => {
+            let div = document.createElement('div');
+            div.className = 'step';
+            div.innerHTML = htmlContent;
+            board.appendChild(div);
+
+            setTimeout(() => {
+                div.classList.add('visible');
+                if (typeof MathJax !== 'undefined' && MathJax.typesetPromise) {
+                    mathJaxQueue = mathJaxQueue.then(() => {
+                        MathJax.typesetClear([div]);
+                        return MathJax.typesetPromise([div]);
+                    }).catch((err) => console.log('MathJax Error:', err));
+                }
+                document.querySelector('.board-container').scrollTop = document.querySelector('.board-container').scrollHeight;
+            }, index * 1200); 
+        });
+    }
+
+    init();
+</script>
+</body>
+</html>
